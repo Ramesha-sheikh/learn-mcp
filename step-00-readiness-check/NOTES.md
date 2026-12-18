@@ -21,13 +21,17 @@ Checked on 2026-12-17 on Windows 11, in my local clone `C:\Users\Lenovo\Document
 - The Claude GitHub App was connected to the wrong GitHub account at first; I reconnected it to `Ramesha-sheikh`.
 - Capabilities: "Create and edit files" and internet access on, with `agentfactory.panaversity.org` allowed. "Keep computer awake" set to "While working".
 - Anthropic's `mcp-server-dev` plugin is added. A project thread confirmed all five skills (build-mcp-server, build-mcp-app, build-mcpb, work-checker, practice-questions) are available.
-- Still to do: upload `work-checker-skill.zip` and `practice-questions-skill.zip` under Customize → Skills on my Claude account.
+- `work-checker-skill.zip` and `practice-questions-skill.zip` uploaded under Customize → Skills on my Claude account and turned on.
 
-### Skill self-tests (run locally on Windows)
+### Skill self-tests
+
+On my Claude account (Chat tab), on 2026-12-18: work-checker 38 of 38 passed, practice-questions 29 of 29 passed.
+
+Run locally on Windows (the repo's copies, in the Code tab):
 
 - work-checker: 37 of 38 passed. The failing test is "--run reports a passing typecheck": the script starts `npm` without a shell, which fails on Windows (`npm` is `npm.cmd`).
 - practice-questions: crashed partway; 27 of 29 passed on a scratch copy. The script looks for `/work/` with a forward slash, so on Windows a generated mock's answers go to `work\work\mock-c\`.
-- Both are Windows path or launch bugs in the bootcamp's scripts, not in my setup. To report as an issue at https://github.com/panaversity/learn-mcp/issues.
+- Both are Windows path or launch bugs in the bootcamp's scripts, not in my setup, so on Windows I use the skills from my Claude account. To report as an issue at https://github.com/panaversity/learn-mcp/issues. (Another Claude session once committed a fix to the bootcamp's skill files; I undid that commit before pushing, because those files belong to the bootcamp.)
 
 ## The seven checks
 
