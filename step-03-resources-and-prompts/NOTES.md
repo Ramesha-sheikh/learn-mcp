@@ -18,7 +18,7 @@ When `create_note` or `delete_note` changes the list of notes, the server publis
 
 Caching (the 2026-07-28 `ttlMs` and `cacheScope` fields): the note list is kept for 10 seconds and a note's text for 60 seconds, both `private`, because they change often and, from step 4, depend on who asks. The tool, template and prompt lists are the same for everyone until the next deploy, so they are `public` for 5 minutes.
 
-Run it: `npm install`, `npm run dev`, then `npm test` (20 tests in the Workers runtime).
+Run it: `npm install`, `npm run dev`, then `npm test` (21 tests in the Workers runtime).
 
 ## The list-changed notification and its limit
 
@@ -108,12 +108,34 @@ The question I asked for each feature: **who should decide when it is used, and 
 
 ## Practice
 
-Practice: 1 A, 2 D, 3 A, 4 C (0/4 so far; questions 5 to 15 not done yet)
+Practice: 1 A, 2 D, 3 A, 4 C, 5 C, 6 D, 7 C, 8 D, 9 C, 10 A, 11 C, 12 C, 13 B, 14 A, 15 B (first try: 6 of 15)
 
-The four I answered were all on Case 1, and each one turned on a fact in the case that I missed: tools turned off in the office's app (1, 3), old chats re-reading resources weeks later (2), and a public table that changes once a year (4). I will read [17.1](https://agentfactory.panaversity.org/building-ai-workers/connectors-and-mcp/mcp-in-one-picture/) and [field guide F8](https://agentfactory.panaversity.org/building-ai-workers/connectors-and-mcp/field-guide-connectors/#f8-the-protocol-in-detail), then finish questions 5 to 15 and redo 1 to 4 before I start step 04, and add the second try here.
+Retry of the nine I missed: 1 C, 2 C, 3 A, 4 A, 7 D, 8 B, 9 A, 12 D, 15 D (8 of 9 right; question 3 wrong again)
+
+How I got here, honestly:
+
+1. **First try, questions 1 to 4 (0 of 4).** All four were on Case 1, and each one turned on a fact in the case that I missed: tools turned off in the office's app (1, 3), old chats re-reading resources weeks later (2), and a public table that changes once a year (4).
+2. **I stopped and studied before going on.** I asked for a study guide in Roman Urdu, [STUDY-GUIDE.md](STUDY-GUIDE.md), with the step's official topics from the README mapped to each section and the book and spec links, and no practice answers in it. I read it before questions 5 to 15.
+3. **First try, questions 5 to 15 (6 of 11).** After the guide I got 5, 6, 10, 11, 13 and 14 right. My weakest part was choosing the mechanism (Domain 8.3): I confused a resource with a prompt in 7, chose a resource where a check and a record need a tool in 8, picked better descriptions where the model needed tools in 9, and chose a resource where reps who never open a menu need a skill in 15. In 12 I moved the emails to a tool, but the model still reads the same words; the safe fix is a person's yes where the data can leave.
+4. **Retry of the nine I missed (8 of 9).** I went back to each one. Question 3 was wrong a second time: I still thought a prompt hands back a finished summary. The server calls no model, so the prompt only sends the messages; with tools turned off, the notes' text must go inside them, and the model in the app writes the summary. This is the point I will check again before step 10 (skills).
+
+Score by exam domain on the first try: Domain 2 0 of 2, Domain 3 1 of 1, Domain 4 2 of 2, Domain 7 1 of 2, Domain 8 2 of 8. The rule I took from it: first ask who starts it (the model, the app or a person) and whether it only reads or also checks or writes something; then look for the fact in the case that decides it.
+
+## How I worked through this step
+
+This step took a lot of effort. In order, from 28 to 29 December 2026:
+
+1. **Built it.** Copied the step 02 server, gave it its own Worker name and KV namespace, and added the `note://{id}` resource template, the `summarize_notes` prompt, tags, cache hints and the list-changed notification. Typecheck and 21 tests pass.
+2. **Tested it locally.** Watched the list-changed notification arrive with two curl commands, and replaced a test that the Vitest runner can't run with one that checks our own part (and failed when I removed the call, so it really checks it).
+3. **Deployed it twice.** First deploy, then a second one after the client test found that tags were missing from the tool text.
+4. **Tested it in three clients.** The MCP Inspector (resources and prompt work), claude.ai (no resources or prompts shown, notes reached through the tools) and ChatGPT (its Memory and the old chat mixed into the answer until I named the connector).
+5. **Took and cropped the screenshots**: `claude.png`, `chatgpt.png`, `claude-no-prompt-menu.png` and the three Inspector ones.
+6. **Checked it** with the bootcamp's work-checker before committing, then committed, pushed and tagged `step-03-done` myself in GitHub Desktop. (I also pushed a wrong tag, `step-03-notes-as-resource`, by mistake; it points to the same commit and changes nothing.)
+7. **Admitted I didn't understand it yet.** After building it, I said honestly that I still didn't know what the step's task had been. I asked for it to be explained again, several times, with simple examples and then through the Inspector's clicks.
+8. **Studied, then practised.** I asked for a study guide ([STUDY-GUIDE.md](STUDY-GUIDE.md)), read it, answered all 15 practice questions, and redid every one I missed (see Practice above).
 
 ## Reflection
 
 - What I learned: how a real MCP server offers the same notes as tools, as resources and as a prompt, and who picks each one.
-- What was hard and how I got past it: all of it was hard, tools, resources, prompts and the practice questions. I asked for it to be explained again with simple examples until the difference between the three made sense.
-- What I will learn next on my own: I will practise, finishing the step 03 practice questions and redoing the ones I got wrong.
+- What was hard and how I got past it: all of it was hard, tools, resources, prompts and the practice questions. It took a lot of effort to complete. I asked for it to be explained again with simple examples until the difference between the three made sense, then read a study guide before going on with the questions.
+- What I will learn next on my own: I will practise, finishing the step 03 practice questions and redoing the ones I got wrong. (Done on 29 December 2026: 6 of 15 on the first try, 8 of 9 on the retry. Question 3, what a prompt sends back when tools are off, is the one I will check again.)
