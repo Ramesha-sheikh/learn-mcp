@@ -1,7 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { type Caller, NOTES_READ } from "../auth/caller.ts";
 import { listNotes, NoteSummary } from "../notes/store.ts";
-import { toolError } from "./errors.ts";
+import { missingScope, toolError } from "./errors.ts";
 
 const ListNotesInput = z.object({
 	limit: z
@@ -28,13 +29,13 @@ const ListNotesOutput = z.object({
 		.describe("Pass this as cursor to get the next page, or null when there are no more notes."),
 });
 
-export function registerListNotes(server: McpServer): void {
+export function registerListNotes(server: McpServer, caller: Caller): void {
 	server.registerTool(
 		"list_notes",
 		{
 			title: "List my notes",
 			description:
-				"List the saved account notes: each note's ID, title, tags and when it was created, newest first within each page. When nextCursor is not null, later pages hold more notes, and they may include newer ones. Use it to see what notes exist, to find the notes with a tag, or to find a note's ID before reading or deleting it. It does not show a note's full text: use get_note for that.",
+				"List the signed-in user's own saved notes (nobody else's): each note's ID, title, tags and when it was created, newest first within each page. When nextCursor is not null, later pages hold more notes, and they may include newer ones. Use it to see what notes exist, to find the notes with a tag, or to find a note's ID before reading or deleting it. It does not show a note's full text: use get_note for that.",
 			inputSchema: ListNotesInput,
 			outputSchema: ListNotesOutput,
 			annotations: {
@@ -45,9 +46,11 @@ export function registerListNotes(server: McpServer): void {
 			},
 		},
 		async ({ limit, cursor }) => {
+			const denied = missingScope(caller, NOTES_READ);
+			if (denied) return denied;
 			let page: Awaited<ReturnType<typeof listNotes>>;
 			try {
-				page = await listNotes(limit, cursor);
+				page = await listNotes(caller, limit, cursor);
 			} catch {
 				// An expired or edited cursor also lands here; starting again always works.
 				return toolError(

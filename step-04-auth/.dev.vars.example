@@ -1,0 +1,7 @@
+# Copy this file to .dev.vars for `npm run dev`. .dev.vars is git-ignored: never commit it.
+#
+# A long random secret for local development only. Make one with:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+# The deployed Worker uses a different value, set with `cf workers secrets update BETTER_AUTH_SECRET`.
+BETTER_AUTH_SECRET=replace-with-a-long-random-value
+

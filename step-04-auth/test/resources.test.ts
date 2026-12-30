@@ -128,7 +128,10 @@ describe("list-changed notification", () => {
 
 	it("is sent when a note is created or deleted, and not when nothing changed", async () => {
 		let sent = 0;
-		const handler = createMcpHandler(() => createServer({ listChanged: () => sent++ }), { route: "/mcp" });
+		// This test builds its own handler to count notifications, so it hands the server
+		// a caller directly; signing in is tested in auth.test.ts.
+		const caller = { userId: "user-1", orgId: "org-1", role: "admin" as const, scopes: ["notes:read", "notes:write"] };
+		const handler = createMcpHandler(() => createServer(caller, { listChanged: () => sent++ }), { route: "/mcp" });
 
 		const created = await callWith(handler, "create_note", { title: "Watched", body: "Text." });
 		expect(sent).toBe(1);

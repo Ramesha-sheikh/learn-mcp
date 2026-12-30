@@ -1,12 +1,13 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { type Caller, NOTES_READ } from "../auth/caller.ts";
 import { getNote, Note, NoteId } from "../notes/store.ts";
-import { noteNotFound, storageUnavailable } from "./errors.ts";
+import { missingScope, noteNotFound, storageUnavailable } from "./errors.ts";
 
 const GetNoteInput = z.object({ id: NoteId });
 const GetNoteOutput = z.object({ note: Note });
 
-export function registerGetNote(server: McpServer): void {
+export function registerGetNote(server: McpServer, caller: Caller): void {
 	server.registerTool(
 		"get_note",
 		{
@@ -23,9 +24,11 @@ export function registerGetNote(server: McpServer): void {
 			},
 		},
 		async ({ id }) => {
+			const denied = missingScope(caller, NOTES_READ);
+			if (denied) return denied;
 			let note: Note | null;
 			try {
-				note = await getNote(id);
+				note = await getNote(caller, id);
 			} catch {
 				return storageUnavailable();
 			}

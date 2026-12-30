@@ -1,8 +1,9 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { NotesChanges } from "../notes/changes.ts";
+import { type Caller, NOTES_WRITE } from "../auth/caller.ts";
 import { createNote, Note, Tag } from "../notes/store.ts";
-import { storageUnavailable } from "./errors.ts";
+import { missingScope, storageUnavailable } from "./errors.ts";
 
 const CreateNoteInput = z.object({
 	title: z
@@ -30,7 +31,7 @@ const CreateNoteInput = z.object({
 
 const CreateNoteOutput = z.object({ note: Note });
 
-export function registerCreateNote(server: McpServer, changes: NotesChanges): void {
+export function registerCreateNote(server: McpServer, caller: Caller, changes: NotesChanges): void {
 	server.registerTool(
 		"create_note",
 		{
@@ -48,10 +49,12 @@ export function registerCreateNote(server: McpServer, changes: NotesChanges): vo
 			},
 		},
 		async ({ title, body, tags }) => {
+			const denied = missingScope(caller, NOTES_WRITE);
+			if (denied) return denied;
 			let note: Note;
 			try {
 				// Repeated tags are saved once.
-				note = await createNote(title, body, [...new Set(tags)]);
+				note = await createNote(caller, title, body, [...new Set(tags)]);
 			} catch {
 				return storageUnavailable();
 			}

@@ -1,8 +1,9 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { NotesChanges } from "../notes/changes.ts";
+import { type Caller, NOTES_WRITE } from "../auth/caller.ts";
 import { deleteNote, NoteId } from "../notes/store.ts";
-import { noteNotFound, storageUnavailable } from "./errors.ts";
+import { missingScope, noteNotFound, storageUnavailable } from "./errors.ts";
 
 const DeleteNoteInput = z.object({ id: NoteId });
 
@@ -11,7 +12,7 @@ const DeleteNoteOutput = z.object({
 	deleted: z.literal(true).describe("Always true: the note is gone."),
 });
 
-export function registerDeleteNote(server: McpServer, changes: NotesChanges): void {
+export function registerDeleteNote(server: McpServer, caller: Caller, changes: NotesChanges): void {
 	server.registerTool(
 		"delete_note",
 		{
@@ -30,9 +31,11 @@ export function registerDeleteNote(server: McpServer, changes: NotesChanges): vo
 			},
 		},
 		async ({ id }) => {
+			const denied = missingScope(caller, NOTES_WRITE);
+			if (denied) return denied;
 			let deleted: boolean;
 			try {
-				deleted = await deleteNote(id);
+				deleted = await deleteNote(caller, id);
 			} catch {
 				return storageUnavailable();
 			}

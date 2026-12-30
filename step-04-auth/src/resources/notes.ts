@@ -1,4 +1,5 @@
 import { type McpServer, ResourceNotFoundError, ResourceTemplate } from "@modelcontextprotocol/server";
+import { type Caller, hasScope, NOTES_READ } from "../auth/caller.ts";
 import { getNote, listAllNotes, NoteId } from "../notes/store.ts";
 
 // One template covers every note: note://<the note's ID>.
@@ -9,13 +10,15 @@ const noteUri = (id: string): string => `note://${id}`;
  * Publishes each note as a resource. A resource is read, not called: the user or the app
  * chooses which note to attach to the conversation, instead of the model deciding to fetch it.
  */
-export function registerNoteResources(server: McpServer): void {
+export function registerNoteResources(server: McpServer, caller: Caller): void {
 	server.registerResource(
 		"note",
 		new ResourceTemplate(NOTE_URI_TEMPLATE, {
 			// resources/list: every note, so a client can show them for the user to pick from.
 			list: async () => {
-				const notes = await listAllNotes();
+				// Without notes:read the app may not see any notes, not even their titles.
+				if (!hasScope(caller, NOTES_READ)) return { resources: [] };
+				const notes = await listAllNotes(caller);
 				return {
 					resources: notes.map((note) => ({
 						uri: noteUri(note.id),
@@ -37,11 +40,14 @@ export function registerNoteResources(server: McpServer): void {
 		},
 		// resources/read: the note's full text.
 		async (uri, variables) => {
+			if (!hasScope(caller, NOTES_READ)) {
+				throw new Error("This app was not given permission to read notes (scope notes:read). Reconnect the app and allow it.");
+			}
 			// The ID comes from the URI a client sent, so check it before KV is touched.
 			const parsed = NoteId.safeParse(variables.id);
 			if (!parsed.success) throw new ResourceNotFoundError(uri.href, `${uri.href} is not a note's address.`);
 
-			const note = await getNote(parsed.data);
+			const note = await getNote(caller, parsed.data);
 			if (note === null) {
 				throw new ResourceNotFoundError(
 					uri.href,

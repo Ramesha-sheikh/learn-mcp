@@ -1,6 +1,7 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
-import { callTool } from "./mcp.ts";
+import { BASE } from "./auth.ts";
+import { authHeaders, callTool } from "./mcp.ts";
 
 type Note = { id: string; title: string };
 
@@ -26,12 +27,14 @@ describe("the server is stateless", () => {
 		// Many clients, including the MCP Inspector today, still speak the older protocol.
 		// On that path a server shared between requests is refused while it is busy.
 		const titles = Array.from({ length: 20 }, (_, i) => `Shop ${i + 1}`);
+		const auth = await authHeaders();
 
 		const savedTitles = await Promise.all(
 			titles.map(async (title) => {
-				const response = await exports.default.fetch("https://example.com/mcp", {
+				const response = await exports.default.fetch(`${BASE}/mcp`, {
 					method: "POST",
 					headers: {
+						...auth,
 						"Content-Type": "application/json",
 						Accept: "application/json, text/event-stream",
 						"MCP-Protocol-Version": "2025-11-25",
